@@ -5,6 +5,7 @@ import {JwtService} from '@nestjs/jwt';
 
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { ChangePasswordDto } from './dto/changepassword.dto';
 
 
 
@@ -35,7 +36,7 @@ export class AuthService {
     }
 
     async login(loginDto: LoginDto){
-        const {email, password} = loginDto
+        const {email, password} = loginDto;
 
         const user = await this.prisma.user.findUnique({where: {email}});
 
@@ -49,9 +50,28 @@ export class AuthService {
         return { access_token: token };
     }
 
+    async changepassword( userId: string, changePassworddto: ChangePasswordDto){
+        const { oldPassword , newPassword} = changePassworddto;
 
 
+        const user = await this.prisma.user.findUnique({
+            where: {id: userId},
+        });
+
+        if(!user) throw new BadRequestException('This email does not exist');
+
+        const decodePassword = await bcrypt.compare(oldPassword, user.password);
+
+        if(!decodePassword) throw new BadRequestException('The currnet password is incorrect')
 
 
+    
+        const hashPassword = await bcrypt.hash(newPassword, 10);
+        const updatePassword = await this.prisma.user.update({
+            where: {id: userId},
+            data:{ password: hashPassword}
+        });
+        return(updatePassword)
+    }
 
 }
