@@ -1,26 +1,57 @@
-import { Injectable } from '@nestjs/common';
-import { CreateBookingDto } from './dto/create-booking.dto';
-import { UpdateBookingDto } from './dto/update-booking.dto';
+import { Injectable, BadRequestException } from '@nestjs/common';
+import { PrismaService } from 'src/prisma/prisma.service';
+
+import { BookingDto } from './dto/booking.dto';
 
 @Injectable()
 export class BookingService {
-  create(createBookingDto: CreateBookingDto) {
-    return 'This action adds a new booking';
+  constructor(private prisma: PrismaService) {}
+
+  async createBooking(userId: string, bookingDto: BookingDto) {
+    const { fieldId, date, slot } = bookingDto;
+
+    const checkBooking = await this.prisma.booking.findFirst({
+      where: { fieldId, date, slot },
+    });
+
+    if (checkBooking) throw new BadRequestException('Booking already exists');
+
+    const booking = await this.prisma.booking.create({
+      data: {
+        fieldId,
+        userId,
+        date,
+        slot,
+      },
+    });
+
+    return { booking };
   }
 
-  findAll() {
-    return `This action returns all booking`;
+  async deleteBooking(bookingId: string, role: string, userId: string) {
+    const checkBooking = await this.prisma.booking.findFirst({
+      where: { id: bookingId },
+    });
+
+    if (!checkBooking) throw new BadRequestException('Booking already deleted');
+
+    if (role === 'Admin') {
+      const deleteBooking = await this.prisma.booking.delete({
+        where: { id: bookingId },
+      });
+      return { deleteBooking };
+    }
+    if (checkBooking?.userId !== userId)
+      throw new BadRequestException('User does not match!');
+
+    const deleteBooking = await this.prisma.booking.delete({
+      where: { id: bookingId },
+    });
+    return { deleteBooking };
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} booking`;
-  }
-
-  update(id: number, updateBookingDto: UpdateBookingDto) {
-    return `This action updates a #${id} booking`;
-  }
-
-  remove(id: number) {
-    return `This action removes a #${id} booking`;
+  async getAllBooking() {
+    const allBooking = await this.prisma.booking.findMany();
+    return allBooking;
   }
 }

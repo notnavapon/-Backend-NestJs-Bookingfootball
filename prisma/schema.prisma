@@ -15,18 +15,33 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   bookings  Booking[]
+  role      Role @default(User)
 }
 
 model Booking {
   id        String   @id @default(uuid())
   user      User     @relation(fields: [userId], references: [id])
   userId    String
+  field     Field    @relation(fields: [fieldId], references: [id])
+  fieldId   String
   date      DateTime
   slot      Slot
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Field {
+  id        String   @id @default(uuid())
+  name      String
+  bookings  Booking[]
 }
 
 enum Slot {
   MORNING
   AFTERNOON
+}
+
+enum Role {
+  User
+  Admin
 }

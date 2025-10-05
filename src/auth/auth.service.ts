@@ -17,7 +17,7 @@ export class AuthService {
 
 
     async register(registerDto: RegisterDto){
-        const {email , password, name} = registerDto;
+        const {email , password, name, role} = registerDto;
         const existingUser = await this.prisma.user.findUnique({ where: { email } });
 
         if(existingUser) throw new BadRequestException('Email already exists');
@@ -25,11 +25,12 @@ export class AuthService {
         
         const hashPassword = await bcrypt.hash(password, 10);
         const user = await this.prisma.user.create({
-            data: {email, password: hashPassword, name},
+            data: {email, password: hashPassword, name, role},
             select: {
                 id: true,
                 email: true,
-                name: true
+                name: true,
+                role: true
             }
         });
         return {user}
